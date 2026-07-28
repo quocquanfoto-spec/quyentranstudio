@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quyên Trần Studio</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Alpine.js CDN for reactive state management -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        bridal: {
+                            50: '#fdf8f6',
+                            100: '#f2e8e5',
+                            200: '#e5d0ca',
+                            500: '#c88a7c',
+                            600: '#b26e60',
+                            700: '#945346',
+                            900: '#4a251e',
+                        },
+                        gold: {
+                            400: '#e5c158',
+                            500: '#d4af37',
+                            600: '#aa8822',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        [x-cloak] { display: none !important; }
+        @media print {
+            body * { visibility: hidden; }
+            #printable-invoice, #printable-invoice * { visibility: visible; }
+            #printable-invoice { position: absolute; left: 0; top: 0; width: 100%; }
+            .no-print { display: none !important; }
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col" x-data="weddingStudioApp()" x-init="initApp()">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-white border-b border-rose-100 shadow-sm sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <!-- Logo & Studio Name -->
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-bridal-600 to-rose-400 flex items-center justify-center text-white shadow-md">
+                        <i class="fa-solid fa-gem text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold text-slate-900 leading-tight" x-text="studioInfo.name">QUYÊN TRẦN BRIDAL STUDIO</h1>
+                        <p class="text-xs text-rose-500 font-medium">Hệ thống quản lý áo cưới & Lịch chụp</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs (Desktop) -->
+                <nav class="hidden md:flex space-x-1 lg:space-x-2">
+                    <button @click="currentTab = 'dashboard'" :class="currentTab === 'dashboard' ? 'bg-rose-50 text-bridal-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'" class="px-3 py-2 rounded-lg text-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-chart-pie"></i> Tổng Quan
+                    </button>
+                    <button @click="currentTab = 'schedule'" :class="currentTab === 'schedule' ? 'bg-rose-50 text-bridal-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'" class="px-3 py-2 rounded-lg text-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-calendar-days"></i> Lịch Trình
+                    </button>
+                    <button @click="currentTab = 'bookings'" :class="currentTab === 'bookings' ? 'bg-rose-50 text-bridal-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'" class="px-3 py-2 rounded-lg text-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-file-invoice"></i> Đơn Hàng & Khách
+                    </button>
+                    <button @click="currentTab = 'inventory'" :class="currentTab === 'inventory' ? 'bg-rose-50 text-bridal-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'" class="px-3 py-2 rounded-lg text-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-shirt"></i> Trang Phục / Kho
+                    </button>
+                    <button @click="currentTab = 'staff'" :class="currentTab === 'staff' ? 'bg-rose-50 text-bridal-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'" class="px-3 py-2 rounded-lg text-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-user-group"></i> Ekip / Nhân Viên
+                    </button>
+                    <button @click="currentTab = 'settings'" :class="currentTab === 'settings' ? 'bg-rose-50 text-bridal-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'" class="px-3 py-2 rounded-lg text-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-sliders"></i> Cài Đặt
+                    </button>
+                </nav>
+
+                <!-- Quick Action Button -->
+                <div class="flex items-center space-x-2">
+                    <button @click="openBookingModal()" class="bg-gradient-to-r from-bridal-600 to-rose-500 hover:from-bridal-700 hover:to-rose-600 text-white font-medium px-4 py-2 rounded-lg text-sm shadow-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i>
+                        <span class="hidden sm:inline">Tạo Đơn Mới</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Nav Bar (Bottom / Scrollable) -->
+        <div class="md:hidden border-t border-slate-100 bg-white px-2 py-1 flex justify-around overflow-x-auto text-xs no-print">
+            <button @click="currentTab = 'dashboard'" :class="currentTab === 'dashboard' ? 'text-bridal-600 font-bold' : 'text-slate-500'" class="p-2 flex flex-col items-center">
+                <i class="fa-solid fa-chart-pie text-base mb-1"></i>Tổng quan
+            </button>
+            <button @click="currentTab = 'schedule'" :class="currentTab === 'schedule' ? 'text-bridal-600 font-bold' : 'text-slate-500'" class="p-2 flex flex-col items-center">
+                <i class="fa-solid fa-calendar-days text-base mb-1"></i>Lịch trình
+            </button>
+            <button @click="currentTab = 'bookings'" :class="currentTab === 'bookings' ? 'text-bridal-600 font-bold' : 'text-slate-500'" class="p-2 flex flex-col items-center">
+                <i class="fa-solid fa-file-invoice text-base mb-1"></i>Đơn hàng
+            </button>
+            <button @click="currentTab = 'inventory'" :class="currentTab === 'inventory' ? 'text-bridal-600 font-bold' : 'text-slate-500'" class="p-2 flex flex-col items-center">
+                <i class="fa-solid fa-shirt text-base mb-1"></i>Váy cưới
+            </button>
+            <button @click="currentTab = 'staff'" :class="currentTab === 'staff' ? 'text-bridal-600 font-bold' : 'text-slate-500'" class="p-2 flex flex-col items-center">
+                <i class="fa-solid fa-user-group text-base mb-1"></i>Ekip
+            </button>
+            <button @click="currentTab = 'settings'" :class="currentTab === 'settings' ? 'text-bridal-600 font-bold' : 'text-slate-500'" class="p-2 flex flex-col items-center">
+                <i class="fa-solid fa-sliders text-base mb-1"></i>Cài đặt
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 no-print">
+
+        <!-- TAB 1: DASHBOARD OVERVIEW -->
+        <div x-show="currentTab === 'dashboard'" x-cloak class="space-y-6">
+            <!-- Welcome Banner -->
+            <div class="bg-gradient-to-r from-rose-900 via-bridal-900 to-slate-900 text-white p-6 rounded-2xl shadow-md relative overflow-hidden">
+                <div class="relative z-10">
+                    <h2 class="text-2xl font-bold mb-1">Xin chào Studio Manager! 👋</h2>
+                    <p class="text-rose-200 text-sm">Hôm nay có <span class="font-bold text-gold-400" x-text="getTodayEvents().length"></span> lịch hẹn làm việc. Chúc bạn một ngày may mắn!</p>
+                </div>
+                <div class="absolute -right-6 -bottom-10 opacity-10 text-9xl">
+                    <i class="fa-solid fa-heart"></i>
+                </div>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase">Lịch Hẹn Hôm Nay</p>
+                        <h3 class="text-2xl font-bold text-slate-800 mt-1" x-text="getTodayEvents().length">0</h3>
+                        <span class="text-xs text-emerald-600 flex items-center gap-1 mt-1 font-medium">
+                            <i class="fa-solid fa-circle text-[8px]"></i> Chụp & Makeup
+                        </span>
+                    </div>
+                    <div class="w-12 h-12 bg-rose-50 text-bridal-600 rounded-xl flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-calendar-check"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase">Đơn Hàng Trong Tháng</p>
+                        <h3 class="text-2xl font-bold text-slate-800 mt-1" x-text="bookings.length">0</h3>
+                        <span class="text-xs text-slate-500 mt-1 inline-block">Đang thực hiện: <strong x-text="bookings.filter(b => b.status !== 'Hoàn thành').length"></strong></span>
+                    </div>
+                    <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-folder-open"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase">Váy Đang Cho Thuê</p>
+                        <h3 class="text-2xl font-bold text-slate-800 mt-1" x-text="inventory.filter(i => i.status === 'Đang cho thuê').length">0</h3>
+                        <span class="text-xs text-amber-600 mt-1 inline-block">Tổng kho: <strong x-text="inventory.length"></strong> mẫu</span>
+                    </div>
+                    <div class="w-12 h-12 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-vest-patches"></i>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase">Doanh Thu Tạm Tính</p>
+                        <h3 class="text-xl font-bold text-emerald-600 mt-1" x-text="formatMoney(calculateTotalRevenue())">0 ₫</h3>
+                        <span class="text-xs text-slate-500 mt-1 inline-block">Còn nợ: <strong class="text-rose-500" x-text="formatMoney(calculateTotalRemaining())"></strong></span>
+                    </div>
+                    <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-wallet"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Schedule & Today Tasks Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Today / Upcoming Events List -->
+                <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                            <i class="fa-solid fa-clock-rotate-left text-bridal-600"></i>
+                            Lịch Làm Việc Hôm Nay & Sắp Tới
+                        </h3>
+                        <button @click="currentTab = 'schedule'" class="text-xs font-medium text-bridal-600 hover:underline">Xem tất cả</button>
+                    </div>
+
+                    <div class="space-y-3">
+                        <template x-for="event in getUpcomingEvents()" :key="event.id">
+                            <div class="flex items-center justify-between p-3.5 rounded-xl border border-slate-100 hover:border-rose-200 hover:bg-rose-50/30 transition">
+                                <div class="flex items-center space-x-3">
+                                    <div class="text-center px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 min-w-[60px]">
+                                        <div class="text-xs font-semibold uppercase" x-text="formatShortDate(event.date)"></div>
+                                        <div class="text-xs text-slate-500" x-text="event.time || 'Cả ngày'"></div>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase flex items-center gap-1"
+                                                :class="getCategoryStyle(event.type)">
+                                                <i :class="getCategoryIcon(event.type)"></i>
+                                                <span x-text="event.type"></span>
+                                            </span>
+                                            <h4 class="font-semibold text-slate-800 text-sm" x-text="event.title"></h4>
+                                        </div>
+                                        <p class="text-xs text-slate-500 mt-1">
+                                            <i class="fa-solid fa-user text-[10px]"></i> KH: <span class="font-medium text-slate-700" x-text="event.customerName"></span> | 
+                                            <i class="fa-solid fa-user-gear text-[10px]"></i> Ekip: <span x-text="event.assignedStaff || 'Chưa phân công'"></span>
+                                        </p>
+                                    </div>
+                                </div>
+                                <div>
+                                    <span class="text-xs px-2.5 py-1 rounded-full font-medium" 
+                                        :class="event.completed ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' : 'bg-slate-100 text-slate-600'">
+                                        <span x-text="event.completed ? 'Đã xong' : 'Chờ làm'"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </template>
+                        <div x-show="getUpcomingEvents().length === 0" class="text-center py-8 text-slate-400 text-sm">
+                            <i class="fa-regular fa-calendar-xmark text-3xl mb-2"></i>
+                            <p>Không có lịch hẹn nào sắp tới.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Studio Notes Box -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-base mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-note-sticky text-amber-500"></i>
+                            Ghi Chú Nhanh Studio
+                        </h3>
+                        <textarea x-model="quickNotes" @input="saveNotes()" rows="8" placeholder="Nhập ghi chú quan trọng trong ngày..." class="w-full text-xs p-3 bg-amber-50/50 border border-amber-100 rounded-xl focus:outline-none focus:ring-1 focus:ring-amber-400 resize-none"></textarea>
+                    </div>
+                    <p class="text-[11px] text-slate-400 text-right mt-2"><i class="fa-solid fa-cloud-arrow-up"></i> Tự động lưu</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: SCHEDULE MANAGEMENT -->
+        <div x-show="currentTab === 'schedule'" x-cloak class="space-y-6">
+            <!-- Header & Filter Bar -->
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-calendar-days text-bridal-600"></i> Quản Lý Lịch Trình Chi Tiết
+                        </h2>
+                        <p class="text-xs text-slate-500">Theo dõi toàn bộ lịch chụp hình, makeup và lịch hẹn thử trang phục</p>
+                    </div>
+                    <button @click="openEventModal()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition flex items-center justify-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-plus"></i> Thêm Lịch Hẹn Mới
+                    </button>
+                </div>
+
+                <!-- Filter Pills -->
+                <div class="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar text-xs">
+                    <button @click="scheduleFilterType = 'ALL'" 
+                        :class="scheduleFilterType === 'ALL' ? 'bg-slate-900 text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'" 
+                        class="px-3.5 py-2 rounded-xl transition whitespace-nowrap flex items-center gap-1.5">
+                        <i class="fa-solid fa-list-ul"></i> Tất Cả (<span x-text="schedules.length"></span>)
+                    </button>
+                    <button @click="scheduleFilterType = 'Makeup'" 
+                        :class="scheduleFilterType === 'Makeup' ? 'bg-purple-600 text-white font-bold' : 'bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200'" 
+                        class="px-3.5 py-2 rounded-xl transition whitespace-nowrap flex items-center gap-1.5">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Makeup (<span x-text="getCategoryCount('Makeup')"></span>)
+                    </button>
+                    <button @click="scheduleFilterType = 'Chụp Studio'" 
+                        :class="scheduleFilterType === 'Chụp Studio' ? 'bg-blue-600 text-white font-bold' : 'bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200'" 
+                        class="px-3.5 py-2 rounded-xl transition whitespace-nowrap flex items-center gap-1.5">
+                        <i class="fa-solid fa-camera"></i> Chụp Studio (<span x-text="getCategoryCount('Chụp Studio')"></span>)
+                    </button>
+                    <button @click="scheduleFilterType = 'Chụp Ngoại Cảnh'" 
+                        :class="scheduleFilterType === 'Chụp Ngoại Cảnh' ? 'bg-emerald-600 text-white font-bold' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'" 
+                        class="px-3.5 py-2 rounded-xl transition whitespace-nowrap flex items-center gap-1.5">
+                        <i class="fa-solid fa-mountain-sun"></i> Chụp Ngoại Cảnh (<span x-text="getCategoryCount('Chụp Ngoại Cảnh')"></span>)
+                    </button>
+                    <button @click="scheduleFilterType = 'Thử Váy'" 
+                        :class="scheduleFilterType === 'Thử Váy' ? 'bg-amber-600 text-white font-bold' : 'bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200'" 
+                        class="px-3.5 py-2 rounded-xl transition whitespace-nowrap flex items-center gap-1.5">
+                        <i class="fa-solid fa-shirt"></i> Thử Váy / Đồ (<span x-text="getCategoryCount('Thử Váy')"></span>)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Schedule List View -->
+            <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                <div class="divide-y divide-slate-100">
+                    <template x-for="event in filteredSchedules()" :key="event.id">
+                        <div class="p-4 hover:bg-slate-50/80 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-start gap-3.5">
+                                <div class="w-16 text-center py-2 px-1 rounded-xl bg-slate-100 text-slate-800 border border-slate-200 flex-shrink-0">
+                                    <p class="text-xs font-extrabold uppercase" x-text="formatShortDate(event.date)"></p>
+                                    <p class="text-[11px] text-rose-600 font-bold" x-text="event.time || 'Cả ngày'"></p>
+                                </div>
+                                
+                                <div class="space-y-1">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold uppercase flex items-center gap-1"
+                                            :class="getCategoryStyle(event.type)">
+                                            <i :class="getCategoryIcon(event.type)"></i>
+                                            <span x-text="event.type"></span>
+                                        </span>
+                                        <h3 class="font-bold text-slate-900 text-sm" x-text="event.title"></h3>
+                                    </div>
+                                    <div class="text-xs text-slate-600 space-y-1 pt-0.5">
+                                        <p><i class="fa-solid fa-user text-slate-400 w-4"></i> Khách hàng: <strong class="text-slate-800" x-text="event.customerName"></strong> (<span x-text="event.customerPhone"></span>)</p>
+                                        <p x-show="event.location"><i class="fa-solid fa-location-dot text-rose-500 w-4"></i> Địa điểm: <span class="font-medium text-slate-700" x-text="event.location"></span></p>
+                                        <p><i class="fa-solid fa-user-gear text-slate-400 w-4"></i> Ekip phụ trách: <span class="text-bridal-700 font-semibold" x-text="event.assignedStaff || 'Chưa phân công'"></span></p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2 self-end sm:self-center border-t sm:border-t-0 pt-2 sm:pt-0 w-full sm:w-auto justify-between sm:justify-end">
+                                <button @click="toggleEventStatus(event.id)" 
+                                    :class="event.completed ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
+                                    <i class="fa-solid" :class="event.completed ? 'fa-circle-check text-emerald-600' : 'fa-circle text-slate-400'"></i>
+                                    <span x-text="event.completed ? 'Đã hoàn thành' : 'Đánh dấu hoàn thành'"></span>
+                                </button>
+                                <button @click="deleteEvent(event.id)" class="text-slate-400 hover:text-rose-600 p-2 text-xs">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                    <div x-show="filteredSchedules().length === 0" class="text-center py-12 text-slate-400 text-sm">
+                        <i class="fa-solid fa-calendar-xmark text-4xl mb-2 text-slate-300"></i>
+                        <p>Chưa có lịch hẹn nào thuộc danh mục này.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: CUSTOMERS & BOOKINGS -->
+        <div x-show="currentTab === 'bookings'" x-cloak class="space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">Quản Lý Đơn Hàng & Khách Hàng</h2>
+                    <p class="text-xs text-slate-500">Danh sách hợp đồng cưới, dịch vụ trọn gói và tiến độ thanh toán</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input type="text" x-model="searchBookingQuery" placeholder="Tìm tên, SĐT, mã hợp đồng..." class="bg-slate-50 border border-slate-200 text-xs rounded-xl px-3 py-2 outline-none focus:ring-1 focus:ring-bridal-500 w-48 sm:w-64">
+                    <button @click="openBookingModal()" class="bg-bridal-600 hover:bg-bridal-700 text-white text-xs font-medium px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fa-solid fa-plus"></i> Tạo Đơn Mới
+                    </button>
+                </div>
+            </div>
+
+            <!-- Booking Cards Grid / Table -->
+            <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs text-slate-600">
+                        <thead class="bg-slate-50 text-slate-700 uppercase text-[10px] font-bold border-b border-slate-100">
+                            <tr>
+                                <th class="py-3.5 px-4">Mã HĐ / Ngày lập</th>
+                                <th class="py-3.5 px-4">Cô Dâu & Chú Rể</th>
+                                <th class="py-3.5 px-4">Gói Dịch Vụ</th>
+                                <th class="py-3.5 px-4">Ngày Chụp / Ngày Cưới</th>
+                                <th class="py-3.5 px-4 text-right">Tổng Tiền</th>
+                                <th class="py-3.5 px-4 text-right">Đã Cọc / Còn Lại</th>
+                                <th class="py-3.5 px-4 text-center">Trạng Thái</th>
+                                <th class="py-3.5 px-4 text-center">Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <template x-for="item in filteredBookings()" :key="item.id">
+                                <tr class="hover:bg-slate-50/70 transition">
+                                    <td class="py-3.5 px-4 font-semibold text-slate-800">
+                                        <span x-text="item.code" class="text-bridal-700"></span>
+                                        <div class="text-[10px] text-slate-400 font-normal" x-text="item.createdDate"></div>
+                                    </td>
+                                    <td class="py-3.5 px-4">
+                                        <p class="font-bold text-slate-800" x-text="item.brideName + ' & ' + item.groomName"></p>
+                                        <p class="text-slate-500 text-[11px]" x-text="'SĐT: ' + item.phone"></p>
+                                    </td>
+                                    <td class="py-3.5 px-4 font-medium text-slate-700" x-text="item.packageName"></td>
+                                    <td class="py-3.5 px-4">
+                                        <div x-text="'Chụp: ' + (item.shootDate || 'Chưa chốt')"></div>
+                                        <div x-text="'Cưới: ' + (item.weddingDate || 'Chưa chốt')" class="text-slate-400 text-[11px]"></div>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-right font-bold text-slate-800" x-text="formatMoney(item.totalAmount)"></td>
+                                    <td class="py-3.5 px-4 text-right">
+                                        <div class="text-emerald-600 font-semibold" x-text="formatMoney(item.deposit)"></div>
+                                        <div class="text-rose-500 text-[11px] font-medium" x-text="'Còn: ' + formatMoney(item.totalAmount - item.deposit)"></div>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-center">
+                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold"
+                                            :class="{
+                                                'bg-amber-100 text-amber-800': item.status === 'Chờ cọc',
+                                                'bg-blue-100 text-blue-800': item.status === 'Đã cọc',
+                                                'bg-purple-100 text-purple-800': item.status === 'Đang thực hiện',
+                                                'bg-emerald-100 text-emerald-800': item.status === 'Hoàn thành'
+                                            }" x-text="item.status"></span>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-center">
+                                        <div class="flex items-center justify-center space-x-2">
+                                            <button @click="printInvoice(item)" title="In Phiếu Dịch Vụ" class="text-slate-500 hover:text-slate-800 p-1">
+                                                <i class="fa-solid fa-print"></i>
+                                            </button>
+                                            <button @click="editBooking(item)" title="Sửa" class="text-slate-500 hover:text-blue-600 p-1">
+                                                <i class="fa-solid fa-pen-to-square"></i>
+                                            </button>
+                                            <button @click="deleteBooking(item.id)" title="Xóa" class="text-slate-500 hover:text-rose-600 p-1">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: GOWN & OUTFIT INVENTORY -->
+        <div x-show="currentTab === 'inventory'" x-cloak class="space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">Quản Lý Trang Phục Áo Cưới</h2>
+                    <p class="text-xs text-slate-500">Kho Váy cưới cao cấp, Áo dài truyền thống, Vest chú rể</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <select x-model="inventoryCategoryFilter" class="bg-slate-50 border border-slate-200 text-xs rounded-xl px-3 py-2 outline-none">
+                        <option value="ALL">Tất cả danh mục</option>
+                        <option value="Váy Cưới Luxury">Váy Cưới Luxury</option>
+                        <option value="Váy Cưới Thường">Váy Cưới Thường</option>
+                        <option value="Áo Dài Cặp">Áo Dài Cặp</option>
+                        <option value="Vest Chú Rể">Vest Chú Rể</option>
+                    </select>
+                    <button @click="openDressModal()" class="bg-bridal-600 hover:bg-bridal-700 text-white text-xs font-medium px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fa-solid fa-plus"></i> Thêm Mẫu Mới
+                    </button>
+                </div>
+            </div>
+
+            <!-- Gown Cards Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                <template x-for="gown in filteredInventory()" :key="gown.id">
+                    <div class="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                        <div>
+                            <!-- Gown Image Placeholder/Thumbnail -->
+                            <div class="h-48 bg-slate-100 relative overflow-hidden flex items-center justify-center text-slate-300">
+                                <template x-if="gown.image">
+                                    <img :src="gown.image" class="w-full h-full object-cover">
+                                </template>
+                                <template x-if="!gown.image">
+                                    <i class="fa-solid fa-vest text-5xl opacity-40"></i>
+                                </template>
+                                <span class="absolute top-2 right-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow-sm"
+                                    :class="{
+                                        'bg-emerald-500 text-white': gown.status === 'Có sẵn',
+                                        'bg-amber-500 text-white': gown.status === 'Đang cho thuê',
+                                        'bg-blue-500 text-white': gown.status === 'Đang giặt hấp',
+                                        'bg-slate-500 text-white': gown.status === 'Bảo trì'
+                                    }" x-text="gown.status"></span>
+                            </div>
+                            <div class="p-4">
+                                <div class="flex justify-between items-start">
+                                    <h3 class="font-bold text-slate-800 text-sm" x-text="gown.name"></h3>
+                                    <span class="text-[11px] font-mono text-bridal-700 font-semibold px-1.5 py-0.5 bg-rose-50 rounded" x-text="gown.code"></span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1" x-text="gown.category + ' | Size: ' + (gown.size || 'F')"></p>
+                                <p class="text-xs font-bold text-emerald-600 mt-2" x-text="'Giá thuê: ' + formatMoney(gown.rentalPrice)"></p>
+                            </div>
+                        </div>
+
+                        <!-- Card Action footer -->
+                        <div class="p-3 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-xs">
+                            <select x-model="gown.status" @change="saveData()" class="bg-white border border-slate-200 text-[11px] rounded-lg px-2 py-1 outline-none">
+                                <option value="Có sẵn">Có sẵn</option>
+                                <option value="Đang cho thuê">Đang cho thuê</option>
+                                <option value="Đang giặt hấp">Đang giặt hấp</option>
+                                <option value="Bảo trì">Bảo trì</option>
+                            </select>
+                            <button @click="deleteDress(gown.id)" class="text-slate-400 hover:text-rose-600 p-1">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <!-- TAB 5: STAFF & EKIP -->
+        <div x-show="currentTab === 'staff'" x-cloak class="space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">Đội Ngũ Ekip Studio</h2>
+                    <p class="text-xs text-slate-500">Nhiếp ảnh gia, Chuyên viên Trang điểm Makeup, Hậu kỳ</p>
+                </div>
+                <button @click="openStaffModal()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 self-start">
+                    <i class="fa-solid fa-user-plus"></i> Thêm Nhân Viên
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <template x-for="person in staffList" :key="person.id">
+                    <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-start justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-12 h-12 rounded-full bg-rose-100 text-bridal-700 font-bold flex items-center justify-center text-lg">
+                                <span x-text="person.name.charAt(0)"></span>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800 text-sm" x-text="person.name"></h3>
+                                <p class="text-xs text-bridal-600 font-medium" x-text="person.role"></p>
+                                <p class="text-xs text-slate-400 mt-0.5"><i class="fa-solid fa-phone text-[10px]"></i> <span x-text="person.phone"></span></p>
+                            </div>
+                        </div>
+                        <button @click="deleteStaff(person.id)" class="text-slate-300 hover:text-rose-600">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <!-- TAB 6: SETTINGS & BACKUP -->
+        <div x-show="currentTab === 'settings'" x-cloak class="space-y-6 max-w-3xl">
+            <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                <h2 class="text-lg font-bold text-slate-800 border-b border-slate-100 pb-3">Cấu Hình Thông Tin Studio</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">Tên Studio</label>
+                        <input type="text" x-model="studioInfo.name" @input="saveData()" class="w-full bg-slate-50 border border-slate-200 p-2.5 rounded-xl outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1">Số Điện Thoại Hotline</label>
+                        <input type="text" x-model="studioInfo.phone" @input="saveData()" class="w-full bg-slate-50 border border-slate-200 p-2.5 rounded-xl outline-none">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block font-medium text-slate-700 mb-1">Địa Chỉ Studio</label>
+                        <input type="text" x-model="studioInfo.address" @input="saveData()" class="w-full bg-slate-50 border border-slate-200 p-2.5 rounded-xl outline-none">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data Export / Backup Section -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                <h2 class="text-lg font-bold text-slate-800 border-b border-slate-100 pb-3">Sao Lưu & Phục Hồi Dữ Liệu</h2>
+                <p class="text-xs text-slate-500">Tất cả dữ liệu được lưu an toàn trực tiếp trên trình duyệt này. Bạn có thể xuất tệp sao lưu lưu giữ trong máy tính.</p>
+                <div class="flex flex-wrap gap-3">
+                    <button @click="exportData()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition flex items-center gap-2">
+                        <i class="fa-solid fa-download"></i> Tải Về Tệp Sao Lưu (JSON)
+                    </button>
+                    <label class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-upload"></i> Khôi Phục Dữ Liệu
+                        <input type="file" @change="importData($event)" class="hidden" accept=".json">
+                    </label>
+                    <button @click="resetToSampleData()" class="bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold px-4 py-2.5 rounded-xl transition flex items-center gap-2">
+                        <i class="fa-solid fa-rotate-left"></i> Tải Dữ Liệu Mẫu
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- MODAL: ADD / EDIT BOOKING -->
+    <div x-show="showBookingModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm no-print">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
+                <h3 class="font-bold text-slate-800 text-base" x-text="editingBooking ? 'Cập Nhật Đơn Hàng' : 'Tạo Đơn Hàng Cưới Mới'"></h3>
+                <button @click="showBookingModal = false" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <form @submit.prevent="saveBookingModal()" class="space-y-4 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Tên Cô Dâu *</label>
+                        <input type="text" x-model="bookingForm.brideName" required class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Tên Chú Rể *</label>
+                        <input type="text" x-model="bookingForm.groomName" required class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Số Điện Thoại *</label>
+                        <input type="text" x-model="bookingForm.phone" required class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Tên Gói Dịch Vụ</label>
+                        <input type="text" x-model="bookingForm.packageName" placeholder="Ví dụ: Gói Chụp Ngoại Cảnh + Full Cưới" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Ngày Chụp Ảnh</label>
+                        <input type="date" x-model="bookingForm.shootDate" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Ngày Tổ Chức Cưới</label>
+                        <input type="date" x-model="bookingForm.weddingDate" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Tổng Tiền Hợp Đồng (VNĐ)</label>
+                        <input type="number" x-model.number="bookingForm.totalAmount" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Số Tiền Đã Cọc (VNĐ)</label>
+                        <input type="number" x-model.number="bookingForm.deposit" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none text-emerald-600 font-bold">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Trạng Thái Đơn</label>
+                        <select x-model="bookingForm.status" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                            <option value="Chờ cọc">Chờ cọc</option>
+                            <option value="Đã cọc">Đã cọc</option>
+                            <option value="Đang thực hiện">Đang thực hiện</option>
+                            <option value="Hoàn thành">Hoàn thành</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Ghi Chú Chi Tiết Dịch Vụ & Trang Phục Thuê</label>
+                    <textarea x-model="bookingForm.notes" rows="3" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none" placeholder="Ghi chú thêm về váy đã chọn, makeup artist yêu cầu..."></textarea>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" @click="showBookingModal = false" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100">Hủy</button>
+                    <button type="submit" class="px-4 py-2 bg-bridal-600 hover:bg-bridal-700 text-white rounded-xl font-semibold">Lưu Hợp Đồng</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD EVENT -->
+    <div x-show="showEventModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
+                <h3 class="font-bold text-slate-800 text-base">Thêm Lịch Hẹn / Phân Công Mới</h3>
+                <button @click="showEventModal = false" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <form @submit.prevent="saveEventModal()" class="space-y-4 text-xs">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Loại Công Việc / Phân Loại *</label>
+                    <select x-model="eventForm.type" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-semibold text-slate-800">
+                        <option value="Makeup">💄 Makeup Trang Điểm (Cô Dâu / Tiệc)</option>
+                        <option value="Chụp Studio">📸 Chụp Hình Studio</option>
+                        <option value="Chụp Ngoại Cảnh">🏞️ Chụp Hình Ngoại Cảnh</option>
+                        <option value="Thử Váy">👗 Thử Váy / Áo Dài / Vest</option>
+                        <option value="Trả Váy">📦 Trả Đồ / Lấy Đồ Thuê</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Tiêu Đề Lịch Trình *</label>
+                    <input type="text" x-model="eventForm.title" required placeholder="Ví dụ: Chụp Ngoại Cảnh Đà Lạt - CD Mai & CR Tuấn" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Tên Khách Hàng / Cô Dâu - Chú Rể *</label>
+                    <input type="text" x-model="eventForm.customerName" required placeholder="Tên khách hàng" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">SĐT Khách Hàng</label>
+                    <input type="text" x-model="eventForm.customerPhone" placeholder="0901234567" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Ngày Thực Hiện *</label>
+                        <input type="date" x-model="eventForm.date" required class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Giờ Hẹn</label>
+                        <input type="time" x-model="eventForm.time" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Địa Điểm (Ngoại cảnh / Phim trường / Nhà riêng)</label>
+                    <input type="text" x-model="eventForm.location" placeholder="Ví dụ: Phim trường Alibaba / Đà Lạt / Nhà khách" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Ekip Phụ Trách (Makeup / Nhiếp Ảnh / Phụ Ảnh)</label>
+                    <input type="text" x-model="eventForm.assignedStaff" placeholder="Tên thợ chụp / Makeup Artist phụ trách" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" @click="showEventModal = false" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100">Hủy</button>
+                    <button type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-semibold">Tạo Lịch Trình</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- PRINTABLE INVOICE / SERVICE RECEIPT -->
+    <div id="printable-invoice" class="hidden print:block p-8 bg-white text-slate-900 max-w-3xl mx-auto">
+        <template x-if="activePrintBooking">
+            <div>
+                <div class="flex justify-between items-start border-b-2 border-slate-900 pb-4 mb-6">
+                    <div>
+                        <h1 class="text-2xl font-bold uppercase tracking-wide" x-text="studioInfo.name"></h1>
+                        <p class="text-xs text-slate-600" x-text="'ĐC: ' + studioInfo.address"></p>
+                        <p class="text-xs text-slate-600" x-text="'Hotline: ' + studioInfo.phone"></p>
+                    </div>
+                    <div class="text-right">
+                        <h2 class="text-xl font-extrabold uppercase text-slate-800">PHIẾU DỊCH VỤ CƯỚI</h2>
+                        <p class="text-sm font-mono font-bold mt-1" x-text="'Mã HĐ: ' + activePrintBooking.code"></p>
+                        <p class="text-xs text-slate-500" x-text="'Ngày lập: ' + activePrintBooking.createdDate"></p>
+                    </div>
+                </div>
+
+                <!-- Customer Details -->
+                <div class="bg-slate-50 p-4 rounded-lg mb-6 text-sm grid grid-cols-2 gap-4">
+                    <div>
+                        <p><strong>Cô Dâu:</strong> <span x-text="activePrintBooking.brideName"></span></p>
+                        <p><strong>Chú Rể:</strong> <span x-text="activePrintBooking.groomName"></span></p>
+                        <p><strong>Điện thoại:</strong> <span x-text="activePrintBooking.phone"></span></p>
+                    </div>
+                    <div>
+                        <p><strong>Ngày Chụp:</strong> <span x-text="activePrintBooking.shootDate || 'Chưa chốt'"></span></p>
+                        <p><strong>Ngày Cưới:</strong> <span x-text="activePrintBooking.weddingDate || 'Chưa chốt'"></span></p>
+                        <p><strong>Gói Dịch Vụ:</strong> <span x-text="activePrintBooking.packageName"></span></p>
+                    </div>
+                </div>
+
+                <!-- Notes / Details -->
+                <div class="mb-6">
+                    <h3 class="font-bold border-b border-slate-300 pb-1 mb-2 text-sm uppercase">Chi tiết thỏa thuận & Trang phục</h3>
+                    <p class="text-sm text-slate-700 whitespace-pre-line" x-text="activePrintBooking.notes || 'Không có ghi chú thêm.'"></p>
+                </div>
+
+                <!-- Payment Summary -->
+                <div class="border-t-2 border-slate-900 pt-4 mb-12">
+                    <div class="flex justify-between py-1 text-sm">
+                        <span>Tổng giá trị hợp đồng:</span>
+                        <strong x-text="formatMoney(activePrintBooking.totalAmount)"></strong>
+                    </div>
+                    <div class="flex justify-between py-1 text-sm">
+                        <span>Số tiền đã đặt cọc:</span>
+                        <strong x-text="formatMoney(activePrintBooking.deposit)"></strong>
+                    </div>
+                    <div class="flex justify-between py-1 text-base font-bold text-slate-900 border-t border-slate-200 mt-2 pt-2">
+                        <span>Còn lại cần thanh toán:</span>
+                        <span x-text="formatMoney(activePrintBooking.totalAmount - activePrintBooking.deposit)"></span>
+                    </div>
+                </div>
+
+                <!-- Signatures -->
+                <div class="grid grid-cols-2 gap-8 text-center text-sm pt-8">
+                    <div>
+                        <p class="font-bold">Đại diện Studio</p>
+                        <p class="text-xs text-slate-400 mt-1 shadow-none">(Ký & ghi rõ họ tên)</p>
+                    </div>
+                    <div>
+                        <p class="font-bold">Khách hàng xác nhận</p>
+                        <p class="text-xs text-slate-400 mt-1 shadow-none">(Ký & ghi rõ họ tên)</p>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <script>
+        function weddingStudioApp() {
+            return {
+                currentTab: 'dashboard',
+                scheduleFilterType: 'ALL',
+                searchBookingQuery: '',
+                inventoryCategoryFilter: 'ALL',
+                quickNotes: '',
+                showBookingModal: false,
+                editingBooking: null,
+                showEventModal: false,
+                activePrintBooking: null,
+
+                studioInfo: {
+                    name: 'QUYÊN TRẦN BRIDAL STUDIO',
+                    phone: '0966 664 096',
+                    address: '768, Nguyễn Ái Quốc, Long Bình, Đồng Nai.'
+                },
+
+                // Core Data collections
+                bookings: [],
+                schedules: [],
+                inventory: [],
+                staffList: [],
+
+                // Form models
+                bookingForm: {
+                    brideName: '', groomName: '', phone: '', packageName: '',
+                    shootDate: '', weddingDate: '', totalAmount: 0, deposit: 0,
+                    status: 'Đã cọc', notes: ''
+                },
+                eventForm: {
+                    title: '', type: 'Makeup', customerName: '', customerPhone: '',
+                    date: '', time: '', location: '', assignedStaff: ''
+                },
+
+                initApp() {
+                    this.loadData();
+                },
+
+                loadData() {
+                    const saved = localStorage.getItem('wedding_studio_data');
+                    if (saved) {
+                        try {
+                            const data = JSON.parse(saved);
+                            this.bookings = data.bookings || [];
+                            this.schedules = data.schedules || [];
+                            this.inventory = data.inventory || [];
+                            this.staffList = data.staffList || [];
+                            this.studioInfo = data.studioInfo || this.studioInfo;
+                            this.quickNotes = data.quickNotes || '';
+                        } catch (e) {
+                            console.error('Error parsing data', e);
+                            this.loadSampleData();
+                        }
+                    } else {
+                        this.loadSampleData();
+                    }
+                },
+
+                saveData() {
+                    const payload = {
+                        bookings: this.bookings,
+                        schedules: this.schedules,
+                        inventory: this.inventory,
+                        staffList: this.staffList,
+                        studioInfo: this.studioInfo,
+                        quickNotes: this.quickNotes
+                    };
+                    localStorage.setItem('wedding_studio_data', JSON.stringify(payload));
+                },
+
+                loadSampleData() {
+                    const todayStr = new Date().toISOString().split('T')[0];
+
+                    this.bookings = [
+                        {
+                            id: 1,
+                            code: 'HĐ001',
+                            brideName: 'Nguyễn Phương Anh',
+                            groomName: 'Trần Minh Tuấn',
+                            phone: '0905123456',
+                            packageName: 'Gói Chụp Ngoại Cảnh Đà Lạt + Full Ngày Cưới',
+                            shootDate: todayStr,
+                            weddingDate: '2026-11-20',
+                            totalAmount: 18500000,
+                            deposit: 8000000,
+                            status: 'Đang thực hiện',
+                            createdDate: '2026-07-10',
+                            notes: 'Váy cưới đã chọn: V01 LUXURY. Chụp tại phim trường Đà Lạt.'
+                        },
+                        {
+                            id: 2,
+                            code: 'HĐ002',
+                            brideName: 'Lê Thu Hà',
+                            groomName: 'Đặng Hoàng Nam',
+                            phone: '0912987654',
+                            packageName: 'Gói Chụp Studio Minimalist',
+                            shootDate: '2026-08-05',
+                            weddingDate: '2026-12-01',
+                            totalAmount: 9500000,
+                            deposit: 3000000,
+                            status: 'Đã cọc',
+                            createdDate: '2026-07-20',
+                            notes: 'Khách thích phong cách chụp Hàn Quốc nhẹ nhàng.'
+                        }
+                    ];
+
+                    this.schedules = [
+                        {
+                            id: 101,
+                            title: 'Chụp Ngoại Cảnh Đà Lạt 2 Ngày',
+                            type: 'Chụp Ngoại Cảnh',
+                            customerName: 'Phương Anh & Minh Tuấn',
+                            customerPhone: '0905123456',
+                            date: todayStr,
+                            time: '06:00',
+                            location: 'Thồ Thông & Hồ Tuyền Lâm - Đà Lạt',
+                            assignedStaff: 'Thợ Chụp: Hoàng Huy | Makeup: Linh San',
+                            completed: false
+                        },
+                        {
+                            id: 102,
+                            title: 'Trang Điểm Makeup Tiệc Cưới',
+                            type: 'Makeup',
+                            customerName: 'Lê Thu Hà',
+                            customerPhone: '0912987654',
+                            date: todayStr,
+                            time: '14:30',
+                            location: 'Nhà hàng White Palace Q. Phú Nhuận',
+                            assignedStaff: 'MUA: Linh San',
+                            completed: true
+                        },
+                        {
+                            id: 103,
+                            title: 'Chụp Album Studio Hàn Quốc',
+                            type: 'Chụp Studio',
+                            customerName: 'Ngọc Mai & Quốc Bảo',
+                            customerPhone: '0988776655',
+                            date: todayStr,
+                            time: '09:00',
+                            location: 'Studio Phòng 2',
+                            assignedStaff: 'Thợ Chụp: Quốc Bảo',
+                            completed: false
+                        }
+                    ];
+
+                    this.inventory = [
+                        { id: 1, code: 'V01', name: 'Váy Cưới Xòe Công Chúa', category: 'Váy Cưới Luxury', rentalPrice: 4500000, status: 'Đang cho thuê', currentRenter: 'Phương Anh', size: 'M' },
+                        { id: 2, code: 'V02', name: 'Váy Cưới Đuôi Cá Điểm Kim Tuyến', category: 'Váy Cưới Luxury', rentalPrice: 5000000, status: 'Có sẵn', size: 'S' },
+                        { id: 3, code: 'AD01', name: 'Bộ Áo Dài Đỏ Thêu Phượng', category: 'Áo Dài Cặp', rentalPrice: 1800000, status: 'Có sẵn', size: 'M/L' },
+                        { id: 4, code: 'VEST01', name: 'Vest Chú Rể Đen Tuxedo', category: 'Vest Chú Rể', rentalPrice: 1200000, status: 'Đang giặt hấp', size: 'L' }
+                    ];
+
+                    this.staffList = [
+                        { id: 1, name: 'Hoàng Huy', role: 'Nhiếp Ảnh Gia Chính', phone: '0935 111 222' },
+                        { id: 2, name: 'Linh San', role: 'Chuyên Viên Makeup', phone: '0935 333 444' },
+                        { id: 3, name: 'Quốc Bảo', role: 'Thợ Chụp Phụ / Retouch', phone: '0935 555 666' }
+                    ];
+
+                    this.quickNotes = '- Kiểm tra kíp quay chụp và xe đi ngoại cảnh Đà Lạt 6h sáng.\n- Linh San chuẩn bị bộ cọ trang điểm tiệc cưới chiều nay.';
+
+                    this.saveData();
+                },
+
+                // Category badges, counts and icons
+                getCategoryCount(catType) {
+                    return this.schedules.filter(s => s.type === catType).length;
+                },
+
+                getCategoryStyle(type) {
+                    switch (type) {
+                        case 'Makeup':
+                            return 'bg-purple-100 text-purple-800 border border-purple-200';
+                        case 'Chụp Studio':
+                            return 'bg-blue-100 text-blue-800 border border-blue-200';
+                        case 'Chụp Ngoại Cảnh':
+                            return 'bg-emerald-100 text-emerald-800 border border-emerald-200';
+                        case 'Thử Váy':
+                            return 'bg-amber-100 text-amber-800 border border-amber-200';
+                        case 'Trả Váy':
+                            return 'bg-rose-100 text-rose-800 border border-rose-200';
+                        default:
+                            return 'bg-slate-100 text-slate-800';
+                    }
+                },
+
+                getCategoryIcon(type) {
+                    switch (type) {
+                        case 'Makeup': return 'fa-solid fa-wand-magic-sparkles';
+                        case 'Chụp Studio': return 'fa-solid fa-camera';
+                        case 'Chụp Ngoại Cảnh': return 'fa-solid fa-mountain-sun';
+                        case 'Thử Váy': return 'fa-solid fa-shirt';
+                        case 'Trả Váy': return 'fa-solid fa-box-archive';
+                        default: return 'fa-solid fa-calendar';
+                    }
+                },
+
+                // Helpers & Queries
+                getTodayEvents() {
+                    const todayStr = new Date().toISOString().split('T')[0];
+                    return this.schedules.filter(s => s.date === todayStr);
+                },
+
+                getUpcomingEvents() {
+                    return [...this.schedules].sort((a, b) => new Date(a.date) - new Date(b.date));
+                },
+
+                filteredSchedules() {
+                    if (this.scheduleFilterType === 'ALL') return this.schedules;
+                    return this.schedules.filter(s => s.type === this.scheduleFilterType);
+                },
+
+                filteredBookings() {
+                    if (!this.searchBookingQuery.trim()) return this.bookings;
+                    const q = this.searchBookingQuery.toLowerCase();
+                    return this.bookings.filter(b => 
+                        b.brideName.toLowerCase().includes(q) || 
+                        b.groomName.toLowerCase().includes(q) || 
+                        b.phone.includes(q) || 
+                        b.code.toLowerCase().includes(q)
+                    );
+                },
+
+                filteredInventory() {
+                    if (this.inventoryCategoryFilter === 'ALL') return this.inventory;
+                    return this.inventory.filter(i => i.category === this.inventoryCategoryFilter);
+                },
+
+                calculateTotalRevenue() {
+                    return this.bookings.reduce((sum, item) => sum + (Number(item.totalAmount) || 0), 0);
+                },
+
+                calculateTotalRemaining() {
+                    return this.bookings.reduce((sum, item) => sum + ((Number(item.totalAmount) || 0) - (Number(item.deposit) || 0)), 0);
+                },
+
+                formatMoney(amount) {
+                    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0);
+                },
+
+                formatShortDate(dateStr) {
+                    if (!dateStr) return '';
+                    const d = new Date(dateStr);
+                    return `${d.getDate()}/${d.getMonth() + 1}`;
+                },
+
+                saveNotes() {
+                    this.saveData();
+                },
+
+                // Event Actions
+                toggleEventStatus(id) {
+                    const ev = this.schedules.find(s => s.id === id);
+                    if (ev) {
+                        ev.completed = !ev.completed;
+                        this.saveData();
+                    }
+                },
+
+                deleteEvent(id) {
+                    this.schedules = this.schedules.filter(s => s.id !== id);
+                    this.saveData();
+                },
+
+                openEventModal() {
+                    this.eventForm = {
+                        title: '', 
+                        type: 'Makeup', 
+                        customerName: '', 
+                        customerPhone: '',
+                        date: new Date().toISOString().split('T')[0], 
+                        time: '08:00', 
+                        location: '',
+                        assignedStaff: ''
+                    };
+                    this.showEventModal = true;
+                },
+
+                saveEventModal() {
+                    this.schedules.push({
+                        id: Date.now(),
+                        ...this.eventForm,
+                        completed: false
+                    });
+                    this.saveData();
+                    this.showEventModal = false;
+                },
+
+                // Booking Actions
+                openBookingModal() {
+                    this.editingBooking = null;
+                    this.bookingForm = {
+                        brideName: '', groomName: '', phone: '', packageName: '',
+                        shootDate: '', weddingDate: '', totalAmount: 0, deposit: 0,
+                        status: 'Đã cọc', notes: ''
+                    };
+                    this.showBookingModal = true;
+                },
+
+                editBooking(item) {
+                    this.editingBooking = item;
+                    this.bookingForm = { ...item };
+                    this.showBookingModal = true;
+                },
+
+                saveBookingModal() {
+                    if (this.editingBooking) {
+                        Object.assign(this.editingBooking, this.bookingForm);
+                    } else {
+                        const newCode = 'HĐ' + String(this.bookings.length + 1).padStart(3, '0');
+                        this.bookings.push({
+                            id: Date.now(),
+                            code: newCode,
+                            createdDate: new Date().toISOString().split('T')[0],
+                            ...this.bookingForm
+                        });
+                    }
+                    this.saveData();
+                    this.showBookingModal = false;
+                },
+
+                deleteBooking(id) {
+                    this.bookings = this.bookings.filter(b => b.id !== id);
+                    this.saveData();
+                },
+
+                printInvoice(item) {
+                    this.activePrintBooking = item;
+                    this.$nextTick(() => {
+                        window.print();
+                    });
+                },
+
+                // Inventory & Staff Actions
+                openDressModal() {
+                    const name = prompt('Nhập tên mẫu áo/váy mới:');
+                    if (!name) return;
+                    const code = prompt('Mã sản phẩm (VD: V03):') || ('V' + (this.inventory.length + 1));
+                    const price = Number(prompt('Giá thuê (VNĐ):') || 0);
+
+                    this.inventory.push({
+                        id: Date.now(),
+                        code: code,
+                        name: name,
+                        category: 'Váy Cưới Luxury',
+                        rentalPrice: price,
+                        status: 'Có sẵn',
+                        size: 'M'
+                    });
+                    this.saveData();
+                },
+
+                deleteDress(id) {
+                    this.inventory = this.inventory.filter(i => i.id !== id);
+                    this.saveData();
+                },
+
+                openStaffModal() {
+                    const name = prompt('Tên nhân viên / Ekip:');
+                    if (!name) return;
+                    const role = prompt('Vai trò (Thợ chụp, Makeup, Lễ tân...):') || 'Chuyên viên';
+                    const phone = prompt('Số điện thoại:') || '';
+
+                    this.staffList.push({
+                        id: Date.now(),
+                        name: name,
+                        role: role,
+                        phone: phone
+                    });
+                    this.saveData();
+                },
+
+                deleteStaff(id) {
+                    this.staffList = this.staffList.filter(s => s.id !== id);
+                    this.saveData();
+                },
+
+                // Data Backup & Export
+                exportData() {
+                    const payload = {
+                        bookings: this.bookings,
+                        schedules: this.schedules,
+                        inventory: this.inventory,
+                        staffList: this.staffList,
+                        studioInfo: this.studioInfo,
+                        quickNotes: this.quickNotes
+                    };
+                    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
+                    const downloadAnchor = document.createElement('a');
+                    downloadAnchor.setAttribute("href", dataStr);
+                    downloadAnchor.setAttribute("download", `Wedding_Studio_Backup_${new Date().toISOString().split('T')[0]}.json`);
+                    document.body.appendChild(downloadAnchor);
+                    downloadAnchor.click();
+                    downloadAnchor.remove();
+                },
+
+                importData(event) {
+                    const file = event.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const data = JSON.parse(e.target.result);
+                            if (data.bookings) this.bookings = data.bookings;
+                            if (data.schedules) this.schedules = data.schedules;
+                            if (data.inventory) this.inventory = data.inventory;
+                            if (data.staffList) this.staffList = data.staffList;
+                            if (data.studioInfo) this.studioInfo = data.studioInfo;
+                            if (data.quickNotes) this.quickNotes = data.quickNotes;
+                            this.saveData();
+                        } catch (err) {
+                            console.error('Tệp không hợp lệ!');
+                        }
+                    };
+                    reader.readAsText(file);
+                },
+
+                resetToSampleData() {
+                    this.loadSampleData();
+                }
+            };
+        }
+    </script>
+</body>
+</html>
